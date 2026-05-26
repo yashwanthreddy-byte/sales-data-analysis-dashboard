@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Data Analysis & Interactive SQL/Python Dashboard</title>
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i data-lucide="bar-chart-3"></i>
+                </div>
+                <div class="brand-info">
+                    <h1 class="brand-name">SalesLab</h1>
+                    <span class="brand-subtitle">Data Analytics</span>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <li class="nav-item">
+                    <a class="nav-link active" data-tab="dashboard">
+                        <i data-lucide="layout-dashboard"></i>
+                        <span>BI Dashboard</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-tab="sql">
+                        <i data-lucide="database"></i>
+                        <span>SQL Playground</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-tab="python">
+                        <i data-lucide="terminal"></i>
+                        <span>Python Notebook</span>
+                    </a>
+                </li>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-badge">
+                    <div class="user-avatar">DS</div>
+                    <div class="user-info">
+                        <span class="user-name">Data Analyst</span>
+                        <span class="user-role">Administrator</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <div class="page-title">
+                    <h2 id="view-title">Executive Sales Dashboard</h2>
+                    <p id="view-desc">Monitor financial trends, regional sales, and key performance variables.</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" id="refresh-data-btn">
+                        <i data-lucide="rotate-cw"></i>
+                        <span>Regenerate Dataset</span>
+                    </button>
+                    <button class="btn btn-primary" id="download-raw-btn">
+                        <i data-lucide="download"></i>
+                        <span>Raw Sales CSV</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Global Filter Panel (Mainly active in Dashboard view, but controls overall dataset state) -->
+            <section class="filter-panel" id="global-filters-container">
+                <div class="filter-grid">
+                    <div class="filter-group">
+                        <label class="filter-label" for="filter-category">Product Category</label>
+                        <select class="form-select" id="filter-category">
+                            <option value="All">All Categories</option>
+                            <option value="Technology">Technology</option>
+                            <option value="Furniture">Furniture</option>
+                            <option value="Office Supplies">Office Supplies</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label" for="filter-region">Region</label>
+                        <select class="form-select" id="filter-region">
+                            <option value="All">All Regions</option>
+                            <option value="East">East</option>
+                            <option value="West">West</option>
+                            <option value="Central">Central</option>
+                            <option value="South">South</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label" for="filter-segment">Customer Segment</label>
+                        <select class="form-select" id="filter-segment">
+                            <option value="All">All Segments</option>
+                            <option value="Consumer">Consumer</option>
+                            <option value="Corporate">Corporate</option>
+                            <option value="Home Office">Home Office</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label" for="filter-start-date">Start Date</label>
+                        <input type="date" class="form-input" id="filter-start-date" min="2024-01-01" max="2026-05-20" value="2024-01-01">
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label" for="filter-end-date">End Date</label>
+                        <input type="date" class="form-input" id="filter-end-date" min="2024-01-01" max="2026-05-20" value="2026-05-20">
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 1: EXECUTIVE DASHBOARD VIEW ==================== -->
+            <div class="tab-view active" id="view-dashboard">
+                
+                <!-- KPI Indicators Grid -->
+                <section class="kpi-grid">
+                    <div class="kpi-card primary">
+                        <div class="kpi-details">
+                            <span class="kpi-title">Total Revenue</span>
+                            <span class="kpi-value" id="kpi-sales">$0.00</span>
+                            <div class="kpi-trend positive" id="trend-sales">
+                                <i data-lucide="trending-up"></i>
+                                <span>+14.2% MoM</span>
+                            </div>
+                        </div>
+                        <div class="kpi-icon-wrapper">
+                            <i data-lucide="dollar-sign"></i>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card success">
+                        <div class="kpi-details">
+                            <span class="kpi-title">Gross Profits</span>
+                            <span class="kpi-value" id="kpi-profit">$0.00</span>
+                            <div class="kpi-trend positive" id="trend-profit">
+                                <i data-lucide="trending-up"></i>
+                                <span>+8.4% MoM</span>
+                            </div>
+                        </div>
+                        <div class="kpi-icon-wrapper">
+                            <i data-lucide="wallet"></i>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card secondary">
+                        <div class="kpi-details">
+                            <span class="kpi-title">Avg Profit Margin</span>
+                            <span class="kpi-value" id="kpi-margin">0.0%</span>
+                            <div class="kpi-trend positive" id="trend-margin">
+                                <i data-lucide="percent"></i>
+                                <span>Optimal</span>
+                            </div>
+                        </div>
+                        <div class="kpi-icon-wrapper">
+                            <i data-lucide="percent"></i>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card warning">
+                        <div class="kpi-details">
+                            <span class="kpi-title">Orders Processed</span>
+                            <span class="kpi-value" id="kpi-orders">0</span>
+                            <div class="kpi-trend positive" id="trend-orders">
+                                <i data-lucide="shopping-cart"></i>
+                                <span>+112 units today</span>
+                            </div>
+                        </div>
+                        <div class="kpi-icon-wrapper">
+                            <i data-lucide="shopping-bag"></i>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Primary Chart Visuals Grid -->
+                <section class="dashboard-grid">
+                    <!-- Sales Timeline -->
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <div class="chart-title">
+                                <h3>Sales & Profit Trends</h3>
+                                <p>Monthly rolling aggregates of sales revenue vs net profits</p>
+                            </div>
+                            <div class="chart-actions">
+                                <button class="btn-icon-only" title="Toggle Gridline"><i data-lucide="grid"></i></button>
+                            </div>
+                        </div>
+                        <div class="chart-container" id="timeline-chart-container">
+                            <!-- ApexCharts Target -->
+                            <div id="timeline-chart" style="width: 100%; height: 320px;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Category Contribution -->
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <div class="chart-title">
+                                <h3>Category Share</h3>
+                                <p>Sales distribution across main product divisions</p>
+                            </div>
+                        </div>
+                        <div class="chart-container" id="category-chart-container">
+                            <!-- ChartJS Target -->
+                            <canvas id="category-chart" height="320"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Secondary Chart Grid -->
+                <section class="dashboard-grid">
+                    <!-- Regional Sales Breakdown -->
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <div class="chart-title">
+                                <h3>Regional Distribution</h3>
+                                <p>Regional product demands & gross profitability ratios</p>
+                            </div>
+                        </div>
+                        <div class="chart-container" id="region-chart-container">
+                            <!-- ApexCharts Target -->
+                            <div id="region-chart" style="width: 100%; height: 320px;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Anomaly & Outlier Highlights (Dynamic Insights) -->
+                    <div class="insights-card">
+                        <div class="chart-header">
+                            <div class="chart-title">
+                                <h3>Dynamic Business Insights</h3>
+                                <p>Automated alerts from financial data algorithms</p>
+                            </div>
+                        </div>
+                        <div class="insights-list" id="insights-list-target">
+                            <!-- Inserts via app.js -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Product Leaderboard & Scatter Details -->
+                <section class="dashboard-grid">
+                    <!-- Top Product Leaderboard -->
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <div class="chart-title">
+                                <h3>Product Leaderboard</h3>
+                                <p>Top 5 best performing products by revenue</p>
+                            </div>
+                        </div>
+                        <div class="leaderboard-list" id="leaderboard-target">
+                            <!-- Inserts via app.js -->
+                        </div>
+                    </div>
+
+                    <!-- Discount vs Profit Correlation -->
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <div class="chart-title">
+                                <h3>Pricing Optimization Analysis</h3>
+                                <p>Correlation of applied discounts relative to final margins</p>
+                            </div>
+                        </div>
+                        <div class="chart-container" id="discount-chart-container">
+                            <!-- ChartJS Target -->
+                            <canvas id="discount-chart" height="320"></canvas>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ==================== TAB 2: SQL PLAYGROUND VIEW ==================== -->
+            <div class="tab-view" id="view-sql">
+                <section class="sql-layout">
+                    
+                    <!-- Sidebar Schema Inspector -->
+                    <div class="schema-panel">
+                        <h3 class="schema-title">Database Schema</h3>
+                        <div class="schema-item" style="margin-bottom: 12px; background: rgba(99, 102, 241, 0.05); border-color: rgba(99, 102, 241, 0.2);">
+                            <span class="schema-column" style="color: #fff;"><i data-lucide="table" style="width: 12px; height: 12px; vertical-align: middle; margin-right: 4px;"></i>sales</span>
+                            <span class="schema-type">1000+ Records Table</span>
+                        </div>
+                        <ul class="schema-list" id="schema-list-target">
+                            <!-- Columns lists inserted here -->
+                        </ul>
+                    </div>
+
+                    <!-- Main SQL Panel -->
+                    <div class="sql-editor-card">
+                        <div class="chart-header">
+                            <div class="chart-title">
+                                <h3>Interactive SQL Terminal</h3>
+                                <p>Execute raw standard SQL queries against the active dataset (powered by Alasql)</p>
+                            </div>
+                        </div>
+
+                        <!-- Suggestions / Templates -->
+                        <div class="query-suggestions-container">
+                            <span class="filter-label" style="display: block; margin-bottom: 8px;">Template Scripts</span>
+                            <div class="query-suggestions">
+                                <button class="suggestion-btn" data-sql="SELECT category, SUM(sales) AS total_sales, SUM(profit) AS total_profit, ROUND(SUM(profit)/SUM(sales)*100, 1) AS margin_percent FROM sales GROUP BY category ORDER BY total_sales DESC">Category Margins</button>
+                                <button class="suggestion-btn" data-sql="SELECT region, state, ROUND(SUM(sales), 2) AS total_sales FROM sales GROUP BY region, state ORDER BY total_sales DESC LIMIT 5">Top 5 States</button>
+                                <button class="suggestion-btn" data-sql="SELECT segment, ROUND(AVG(discount)*100, 1) AS average_discount_percent, ROUND(SUM(profit), 2) AS total_profit FROM sales GROUP BY segment">Segment Discount Analysis</button>
+                                <button class="suggestion-btn" data-sql="SELECT order_id, product_name, sales, discount, profit FROM sales WHERE discount >= 0.4 AND profit < 0 ORDER BY profit ASC LIMIT 5">High Loss Transactions</button>
+                            </div>
+                        </div>
+
+                        <!-- Editor Wrapper -->
+                        <div class="editor-wrapper">
+                            <div class="editor-header">
+                                <span class="editor-lang">SQL Statement</span>
+                                <div class="terminal-loader" id="sql-loader">
+                                    <i data-lucide="loader" class="loading-spinner" style="width: 14px; height: 14px;"></i>
+                                    <span>Processing query...</span>
+                                </div>
+                            </div>
+                            <textarea class="sql-textarea" id="sql-input-editor" spellcheck="false">SELECT category, sub_category, SUM(sales) AS total_sales, SUM(profit) AS total_profit 
+FROM sales 
+GROUP BY category, sub_category 
+ORDER BY total_sales DESC;</textarea>
+                        </div>
+
+                        <!-- Run & Table Action -->
+                        <div class="editor-controls">
+                            <div class="terminal-status" id="sql-time-status">
+                                <i data-lucide="zap" style="width: 12px; height: 12px; fill: currentColor;"></i>
+                                <span id="sql-status-text">Terminal idle. Ready to execute.</span>
+                            </div>
+                            <div style="display: flex; gap: 8px;">
+                                <button class="btn btn-secondary" id="sql-chart-toggle">
+                                    <i data-lucide="bar-chart-2"></i>
+                                    <span>Chart Results</span>
+                                </button>
+                                <button class="btn btn-primary" id="sql-run-btn">
+                                    <i data-lucide="play" style="fill: currentColor;"></i>
+                                    <span>Run Query</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- SQL Auto Graph Area (Draws chart if toggled) -->
+                        <div class="sql-chart-area" id="sql-chart-canvas-area">
+                            <div class="chart-title">
+                                <h4 id="sql-chart-title-txt">SQL Visualized Results</h4>
+                            </div>
+                            <div id="sql-interactive-chart" style="width: 100%; height: 260px;"></div>
+                        </div>
+
+                        <!-- Query Results Tabular Data -->
+                        <div class="table-responsive">
+                            <table class="sql-table" id="sql-result-table">
+                                <thead>
+                                    <!-- Rendered dynamically -->
+                                </thead>
+                                <tbody>
+                                    <tr class="sql-table-empty">
+                                        <td colspan="100%">Run your first SQL query to generate columns and rows!</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Result Pagination and Actions -->
+                        <div class="pagination-controls" id="sql-pagination-container">
+                            <span id="sql-table-stats">Showing 0 rows</span>
+                            <div class="pagination-buttons">
+                                <button class="pagination-btn" id="sql-csv-export" disabled>Export CSV</button>
+                                <button class="pagination-btn" id="sql-prev-btn" disabled>Previous</button>
+                                <button class="pagination-btn" id="sql-next-btn" disabled>Next</button>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+            </div>
+
+            <!-- ==================== TAB 3: PYTHON & MATPLOTLIB LAB ==================== -->
+            <div class="tab-view" id="view-python">
+                <section class="notebook-container">
+                    
+                    <div style="background: var(--bg-card); border: 1px solid var(--border-color); padding: 16px 24px; border-radius: var(--border-radius-lg); display: flex; align-items: center; gap: 16px;">
+                        <i data-lucide="book-open" style="color: #a78bfa;"></i>
+                        <div>
+                            <h3 style="font-size: 1rem; color: #fff;">Simulated Jupyter Lab</h3>
+                            <p style="font-size: 0.8rem; color: var(--text-secondary);">Interact with Python code nodes leveraging mock computational engines. Alter properties below to review rolling calculations, Z-score models, and correlation systems.</p>
+                        </div>
+                    </div>
+
+                    <!-- CELL 1: Rolling Averages and Trend Forecasting -->
+                    <article class="notebook-cell" id="notebook-cell-1">
+                        <header class="cell-header">
+                            <div class="cell-info">
+                                <span class="cell-number">In [1]:</span>
+                                <span class="cell-tag">Pandas / Rolling Trend</span>
+                            </div>
+                            <span class="cell-title">Module 1: Sales Moving Average Calculation</span>
+                        </header>
+                        <div class="cell-body">
+                            <div class="cell-input-num"></div>
+                            <div class="cell-editor">
+                                <textarea class="cell-code" readonly rows="7">import pandas as pd
+import matplotlib.pyplot as plt
+
+# Load current filtered dataset as a DataFrame
+df = pd.DataFrame(sales_dataset)
+df['order_date'] = pd.to_datetime(df['order_date'])
+daily_sales = df.groupby('order_date')['sales'].sum().reset_index()
+
+# Apply rolling average computation
+window = rolling_window_days
+daily_sales['rolling_mean'] = daily_sales['sales'].rolling(window=window, min_periods=1).mean()</textarea>
+                            </div>
+                            <div class="cell-actions">
+                                <button class="cell-run-btn" data-cell-id="1">
+                                    <i data-lucide="play" style="width: 14px; height: 14px; fill: currentColor;"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="cell-params">
+                            <div class="param-group">
+                                <span class="param-label">rolling_window_days:</span>
+                                <select class="param-select" id="param-rolling-window">
+                                    <option value="7">7 Days (Short Term)</option>
+                                    <option value="15">15 Days (Weekly-Biweekly)</option>
+                                    <option value="30" selected>30 Days (Monthly Trend)</option>
+                                    <option value="60">60 Days (Mid Term)</option>
+                                    <option value="90">90 Days (Quarterly Macro)</option>
+                                </select>
+                            </div>
+                            <div class="param-group">
+                                <span class="param-label">Plot Style:</span>
+                                <select class="param-select" id="param-plot-style-1">
+                                    <option value="seaborn-darkgrid" selected>seaborn-darkgrid</option>
+                                    <option value="classic">matplotlib classic</option>
+                                    <option value="ggplot">ggplot</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="cell-output" id="cell-output-1">
+                            <div style="display: flex;">
+                                <div class="cell-output-num">Out [1]:</div>
+                                <div class="cell-output-content">
+                                    <pre class="cell-console" id="cell-console-1">Running python module...</pre>
+                                    <div class="cell-plot-area">
+                                        <!-- Custom styled Matplotlib Canvas -->
+                                        <div id="matplotlib-plot-1" style="width: 100%; height: 350px;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- CELL 2: Anomaly Detection via Z-Scores -->
+                    <article class="notebook-cell" id="notebook-cell-2">
+                        <header class="cell-header">
+                            <div class="cell-info">
+                                <span class="cell-number">In [2]:</span>
+                                <span class="cell-tag">Statistical Models / Z-Score</span>
+                            </div>
+                            <span class="cell-title">Module 2: Transaction Anomaly & Outlier Identification</span>
+                        </header>
+                        <div class="cell-body">
+                            <div class="cell-input-num"></div>
+                            <div class="cell-editor">
+                                <textarea class="cell-code" readonly rows="8">import numpy as np
+
+# Calculate margins and standard deviations
+df = pd.DataFrame(sales_dataset)
+df['profit_margin'] = df['profit'] / df['sales']
+
+mean_margin = df['profit_margin'].mean()
+std_margin = df['profit_margin'].std()
+
+# Filter items with margin beyond Z thresholds
+threshold = z_threshold
+df['z_score'] = (df['profit_margin'] - mean_margin) / std_margin
+anomalies = df[np.abs(df['z_score']) > threshold]</textarea>
+                            </div>
+                            <div class="cell-actions">
+                                <button class="cell-run-btn" data-cell-id="2">
+                                    <i data-lucide="play" style="width: 14px; height: 14px; fill: currentColor;"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="cell-params">
+                            <div class="param-group">
+                                <span class="param-label">z_threshold:</span>
+                                <select class="param-select" id="param-z-threshold">
+                                    <option value="1.5">1.5 Standard Deviations (Wide)</option>
+                                    <option value="2.0" selected>2.0 Standard Deviations (Recommended)</option>
+                                    <option value="2.5">2.5 Standard Deviations (Outlier Limits)</option>
+                                    <option value="3.0">3.0 Standard Deviations (Extreme Outliers)</option>
+                                </select>
+                            </div>
+                            <div class="param-group">
+                                <span class="param-label">Sort By:</span>
+                                <select class="param-select" id="param-anomaly-sort">
+                                    <option value="sales" selected>Transaction Sales (Size)</option>
+                                    <option value="profit">Net Loss Amount</option>
+                                    <option value="discount">Discount Rate</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="cell-output" id="cell-output-2">
+                            <div style="display: flex;">
+                                <div class="cell-output-num">Out [2]:</div>
+                                <div class="cell-output-content">
+                                    <pre class="cell-console" id="cell-console-2">Analyzing statistical variations...</pre>
+                                    <div class="cell-plot-area" style="background: #ffffff; flex-direction: column;">
+                                        <div id="matplotlib-plot-2" style="width: 100%; height: 350px;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- CELL 3: Multi-Variable Correlation Heatmap -->
+                    <article class="notebook-cell" id="notebook-cell-3">
+                        <header class="cell-header">
+                            <div class="cell-info">
+                                <span class="cell-number">In [3]:</span>
+                                <span class="cell-tag">Seaborn / Correlations</span>
+                            </div>
+                            <span class="cell-title">Module 3: Segment Multi-Variable Correlation Heatmap</span>
+                        </header>
+                        <div class="cell-body">
+                            <div class="cell-input-num"></div>
+                            <div class="cell-editor">
+                                <textarea class="cell-code" readonly rows="6">import seaborn as sns
+
+# Perform Pearson correlation matrices per segment
+df = pd.DataFrame(sales_dataset)
+features = ['sales', 'profit', 'quantity', 'discount']
+correlation_matrix = df[features].corr(method='pearson')
+
+sns.heatmap(correlation_matrix, annot=True, cmap='coolwarm', vmin=-1, vmax=1)</textarea>
+                            </div>
+                            <div class="cell-actions">
+                                <button class="cell-run-btn" data-cell-id="3">
+                                    <i data-lucide="play" style="width: 14px; height: 14px; fill: currentColor;"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="cell-params">
+                            <div class="param-group">
+                                <span class="param-label">Target Segment:</span>
+                                <select class="param-select" id="param-corr-segment">
+                                    <option value="All" selected>All Segments combined</option>
+                                    <option value="Consumer">Consumer</option>
+                                    <option value="Corporate">Corporate</option>
+                                    <option value="Home Office">Home Office</option>
+                                </select>
+                            </div>
+                            <div class="param-group">
+                                <span class="param-label">Color Palette:</span>
+                                <select class="param-select" id="param-corr-cmap">
+                                    <option value="coolwarm" selected>coolwarm (Diverging)</option>
+                                    <option value="viridis">viridis (Perceptual Uniform)</option>
+                                    <option value="Blues">Blues (Sequential)</option>
+                                    <option value="rocket">rocket (Warm)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="cell-output" id="cell-output-3">
+                            <div style="display: flex;">
+                                <div class="cell-output-num">Out [3]:</div>
+                                <div class="cell-output-content">
+                                    <pre class="cell-console" id="cell-console-3">Evaluating Pearson correlation matrix coefficients...</pre>
+                                    <div class="cell-plot-area">
+                                        <div id="matplotlib-plot-3" style="width: 100%; height: 350px;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+
+                </section>
+            </div>
+
+            <!-- Footer Details -->
+            <footer class="footer">
+                <p>Designed for portfolio validation. Running dynamic in-browser SQLite (via <a href="https://github.com/alasql/alasql" target="_blank">Alasql</a>) & simulated computational notebooks.</p>
+            </footer>
+
+        </main>
+    </div>
+
+    <!-- Required Visual & Processing CDNs -->
+    <script src="https://cdn.jsdelivr.net/npm/alasql@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Custom Analytics Logic scripts -->
+    <script src="data-generator.js"></script>
+    <script src="sql-playground.js"></script>
+    <script src="python-lab.js"></script>
+    <script src="app.js"></script>
+
+</body>
+</html>
